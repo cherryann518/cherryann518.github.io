@@ -40,17 +40,21 @@
   --ink: #000;
   --paper: #fff;
 
-  /* Classic Gray (a Benjamin Moore paint) and its relatives. Every gray on
-     the site is one of these. site.js reads the hover and frame ones. */
-  --gray: #e3e1d8;          /* Classic Gray itself: hover dots, hover fills */
-  --gray-pale: #eeede7;     /* the second, fainter hover dot */
-  --gray-light: #f3f2ee;    /* sidebar, get in touch, step boxes */
-  --gray-dark: #cfcdc3;     /* the floating block */
-  --gray-text: #6b695f;     /* quiet text on white or light gray */
-  --gray-deep: #4d4b44;     /* quiet text on the floating block */
-  --night: #000;            /* the frame */
-  --night-1: #2c2b27;       /* its dots */
-  --night-2: #191815;
+  /* The grays lean a little blue, to sit with the sky. Every gray on the
+     site is one of these. site.js reads the hover ones and the sky. */
+  --gray: #dbe4ef;  /* hover dots, hover fills */
+  --gray-pale: #e9eff6;  /* the second, fainter hover dot */
+  --gray-light: #f2f5f8;  /* sidebar, get in touch, step boxes */
+  --gray-dark: #d2dce8;  /* the floating block */
+  --gray-text: #5c6675;  /* quiet text on white or light gray */
+  --gray-deep: #3c4757;  /* quiet text on the floating block */
+  --accent: #26364d;  /* buttons and the menu's marker */
+  --cloud: #f4f1ea;  /* the paler dots that drift across the sky */
+  --star: #ffffff;
+  --orb: #fbe9b6;  /* the sun in the margin */
+  --night: #8fa9c9;  /* the top of the sky, and the colour behind everything */
+  --night-1: #b9c9dc;  /* the middle of the sky */
+  --night-2: #ecdcc6;  /* the horizon */
 
   --stroke: 2px;            /* every drawn line, and one dot of the small icons */
   --nick: 3px;              /* the square missing from each corner of a box (bigger boxes set their own) */
@@ -61,6 +65,7 @@
   --pixel: "m3x6", "Pixel Marks", var(--text);
 
   /* Text sizes */
+  --tiny: 0.75rem;     /* the tools under a title */
   --small: 0.8125rem;  /* labels, chips, dates */
   --body: 0.9375rem;
   --lead: 1.25rem;     /* role titles, headings inside a write-up */
@@ -68,6 +73,7 @@
 
   /* Pixel sizes. m3x6 is drawn 16 dots tall, so it is only sharp at whole
      multiples of 16px. */
+  --px-s: 2rem;        /* the two Playground titles */
   --px-m: 3rem;        /* project titles */
   --px-l: 4rem;        /* the headline, a project's own page */
 
@@ -76,6 +82,7 @@
   --side: clamp(13rem, 19vw, 16rem);                        /* sidebar width */
   --pad: clamp(1.25rem, 3vw, 2.5rem);
   --step: 1.5rem;                                           /* the usual gap between things */
+  --gap: 0.75rem;                                           /* the strip of frame that shows between two cards */
 
   /* Pixel arrows and signs, drawn on a grid of dots. Used as masks so they take the text colour. */
   --arrow-out: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 5 5' shape-rendering='crispEdges'%3E%3Cpath d='M1 0h4v4H4V1H1zM3 1h1v1H3zM2 2h1v1H2zM1 3h1v1H1zM0 4h1v1H0z'/%3E%3C/svg%3E");
@@ -83,11 +90,52 @@
 }
 
 
+/* The moon theme: the same tokens at night. site.js adds the sun and moon
+   buttons to the sidebar and remembers which one was picked. */
+:root[data-theme="moon"] {
+  --ink: #eef0f6;
+  --paper: #171c2c;
+  --gray: #2e3958;
+  --gray-pale: #232c47;
+  --gray-light: #1e2538;
+  --gray-dark: #283150;
+  --gray-text: #a0a9c0;
+  --gray-deep: #ccd3e4;
+  --accent: #e6e9f2;
+  --night: #121a30;
+  --night-1: #1b2644;
+  --night-2: #2c3358;
+  --cloud: #2a3657;
+  --star: #e9ecf5;
+  --orb: #eef1f8;
+}
+
+/* The resume sheet stays a white page in both themes, like the PDF. */
+:root[data-theme="moon"] .paper { --ink: #000; --paper: #fff; background: #fff; color: #000; }
+
+/* On a wide screen everything is drawn a fifth smaller, so more of the frame
+   shows around the page. The text sizes are nudged back up so they stay easy
+   to read, and the pixel sizes stay whole multiples of 16px. */
+@media (min-width: 64rem) {
+  :root {
+    font-size: 80%;
+    --frame: clamp(1rem, 3.2vw, 3.5rem);
+    --tiny: 0.875rem;
+    --small: 0.9375rem;
+    --body: 1.0625rem;
+    --lead: 1.375rem;
+    --px-s: 2.5rem;
+    --px-m: 2.5rem;
+    --px-l: 5rem;
+  }
+}
+
+
 /* 2. Base --------------------------------------------------------------- */
 
 *, *::before, *::after { box-sizing: border-box; }
 
-html { background: var(--night); scroll-padding-top: calc(var(--frame) + var(--pad)); }
+html { background: var(--night); scroll-padding-top: var(--frame); }
 
 /* Pixel mouse pointers: an arrow, and a hand over anything you can press.
    The second line of each pair is a sharper copy for high-resolution screens. */
@@ -99,7 +147,7 @@ body {
   align-content: start;
   min-height: calc(100vh - 2 * var(--frame));
   margin: var(--frame) var(--edge);
-  background: var(--paper);
+  gap: var(--gap);
   color: var(--ink);
   font: 400 var(--body) / 1.55 var(--text);
 }
@@ -114,14 +162,24 @@ strong, b { font-weight: 500; }
 
 /* Pixel corners: every box loses one square dot from each corner. To give a
    new box the same corners, add its selector to this list. */
-.btn, .chips li, .side nav a, .rail, .feed, .touch, .post, .steps li, .frame, .glow, .paper, .playtile {
+.btn, .chips li, .side nav a, .themes button, .touch, .post, .steps li, .frame, .glow, .paper, .playtile {
   clip-path: polygon(
     var(--nick) 0, calc(100% - var(--nick)) 0, calc(100% - var(--nick)) var(--nick), 100% var(--nick),
     100% calc(100% - var(--nick)), calc(100% - var(--nick)) calc(100% - var(--nick)), calc(100% - var(--nick)) 100%, var(--nick) 100%,
     var(--nick) calc(100% - var(--nick)), 0 calc(100% - var(--nick)), 0 var(--nick), var(--nick) var(--nick));
 }
-.rail, .feed, .touch, .frame, .paper, .playtile { --nick: 4px; }
+.touch, .frame, .paper, .playtile { --nick: 4px; }
 .glow { --nick: 6px; }  /* one of its own dots */
+
+/* Cards lose two steps from each corner instead of one. */
+.side, main:not(.cards), .intro, .block, .cards > .entries, .feed, .rail {
+  --n: 6px;  /* one dot of the frame */
+  clip-path: polygon(
+    calc(2 * var(--n)) 0, calc(100% - 2 * var(--n)) 0, calc(100% - 2 * var(--n)) var(--n), calc(100% - var(--n)) var(--n), calc(100% - var(--n)) calc(2 * var(--n)), 100% calc(2 * var(--n)),
+    100% calc(100% - 2 * var(--n)), calc(100% - var(--n)) calc(100% - 2 * var(--n)), calc(100% - var(--n)) calc(100% - var(--n)), calc(100% - 2 * var(--n)) calc(100% - var(--n)), calc(100% - 2 * var(--n)) 100%,
+    calc(2 * var(--n)) 100%, calc(2 * var(--n)) calc(100% - var(--n)), var(--n) calc(100% - var(--n)), var(--n) calc(100% - 2 * var(--n)), 0 calc(100% - 2 * var(--n)),
+    0 calc(2 * var(--n)), var(--n) calc(2 * var(--n)), var(--n) var(--n), calc(2 * var(--n)) var(--n));
+}
 .btn:focus-visible, .side nav a:focus-visible { outline-color: currentColor; outline-offset: -5px; }  /* inside, where the corners cannot clip it */
 code { font: 0.92em var(--mono); }
 [lang="zh-Hant"] { font-family: var(--cjk); }
@@ -150,68 +208,36 @@ h2.pixel { font-size: var(--px-m); }
 
 /* 3. Layout ------------------------------------------------------------- */
 
-/* The frame. This box is the window the page shows through; its huge shadow
-   blacks out everything around it. site.js lays moving dots over the black. */
-body::before {
-  content: "";
-  position: fixed;
-  inset: var(--frame) var(--edge);
-  z-index: 50;
-  box-shadow: 0 0 0 100vmax var(--night);
-  pointer-events: none;
-}
-.backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 51;
-  width: 100%;
-  height: 100%;
-  --n: 6px;  /* one dot of the frame. The window loses two steps of these at each corner */
-  image-rendering: pixelated;
-  pointer-events: none;
-  --l: var(--edge);
-  --r: calc(100% - var(--edge));
-  --t: var(--frame);
-  --b: calc(100% - var(--frame));
-  clip-path: polygon(evenodd,
-    0 0, 100% 0, 100% 100%, 0 100%, 0 0,
-    calc(var(--l) + 2 * var(--n)) var(--t),
-    calc(var(--r) - 2 * var(--n)) var(--t),
-    calc(var(--r) - 2 * var(--n)) calc(var(--t) + var(--n)),
-    calc(var(--r) - var(--n)) calc(var(--t) + var(--n)),
-    calc(var(--r) - var(--n)) calc(var(--t) + 2 * var(--n)),
-    var(--r) calc(var(--t) + 2 * var(--n)),
-    var(--r) calc(var(--b) - 2 * var(--n)),
-    calc(var(--r) - var(--n)) calc(var(--b) - 2 * var(--n)),
-    calc(var(--r) - var(--n)) calc(var(--b) - var(--n)),
-    calc(var(--r) - 2 * var(--n)) calc(var(--b) - var(--n)),
-    calc(var(--r) - 2 * var(--n)) var(--b),
-    calc(var(--l) + 2 * var(--n)) var(--b),
-    calc(var(--l) + 2 * var(--n)) calc(var(--b) - var(--n)),
-    calc(var(--l) + var(--n)) calc(var(--b) - var(--n)),
-    calc(var(--l) + var(--n)) calc(var(--b) - 2 * var(--n)),
-    var(--l) calc(var(--b) - 2 * var(--n)),
-    var(--l) calc(var(--t) + 2 * var(--n)),
-    calc(var(--l) + var(--n)) calc(var(--t) + 2 * var(--n)),
-    calc(var(--l) + var(--n)) calc(var(--t) + var(--n)),
-    calc(var(--l) + 2 * var(--n)) calc(var(--t) + var(--n)),
-    calc(var(--l) + 2 * var(--n)) var(--t));
-}
+/* The frame fills the window: site.js lays its slow dots over it, and it stays
+   put while the page scrolls. The page sits on top as separate cards, with a
+   strip of the frame showing between them. */
+.backdrop { position: fixed; inset: 0; z-index: -1; width: 100%; height: 100%; image-rendering: pixelated; pointer-events: none; }
 
-main { min-width: 0; padding: var(--pad); container-type: inline-size; }
+/* The sun, drawn on an 11 by 11 grid of dots, sits in the right-hand margin
+   and goes down as you read down the page (site.js moves it). In the moon
+   theme it is the moon. It is smaller where the margin is narrow, and left
+   out on small screens, where there is no margin to speak of. */
+.orb { position: fixed; z-index: -1; top: calc(8vh + var(--sunk, 0) * 72vh); right: calc(var(--edge) / 2 - 11px); width: 22px; height: 22px; display: none; }
+.orb svg { display: block; width: 100%; height: 100%; fill: var(--orb); shape-rendering: crispEdges; }
+@media (min-width: 64rem) { .orb { display: block; } }
+@media (min-width: 85rem) { .orb { right: calc(var(--edge) / 2 - 22px); width: 44px; height: 44px; } }
 
-/* The floating block: a gray box beside the page (under it on small screens). */
-.rail { min-width: 0; margin: 0 var(--pad) var(--pad); padding: 1.25rem; background: var(--gray-dark); }
+/* A project page or the resume is one white card. The main page (class
+   "cards") is a stack of them: the intro, each project, each section. */
+main { min-width: 0; padding: var(--pad); background: var(--paper); container-type: inline-size; }
+.cards { display: grid; align-content: start; gap: var(--gap); padding: 0; background: none; }
+.cards > :is(.intro, .entries, .feed) { padding: var(--pad); }
+.cards > :is(.intro, .entries) { background: var(--paper); }
+
+/* The floating block: a gray card beside the page (under it on small screens). */
+.rail { min-width: 0; padding: 1.25rem; background: var(--gray-dark); }
 .rail :is(h2, dt, .meta, .credit) { color: var(--gray-deep); }
-.rail:has(> .btn:only-child) { padding: 0; background: none; }  /* just a button, no box */
+.rail:has(> .btn:only-child) { padding: 0; background: none; clip-path: none; }  /* just a button, no box */
 .side { order: -2; }
-.rail-first { order: -1; margin: var(--pad) var(--pad) 0; }      /* facts sit above the write-up until there is room beside it */
+.rail-first { order: -1; }      /* facts sit above the write-up until there is room beside it */
 
 @media (min-width: 56rem) {
-  body {
-    grid-template-columns: var(--side) minmax(0, 1fr);
-    background: linear-gradient(90deg, var(--gray-light) var(--side), var(--paper) var(--side));  /* the sidebar's gray runs the full height */
-  }
+  body { grid-template-columns: var(--side) minmax(0, 1fr); }
   .side { grid-row: 1 / span 2; }
   main, .rail { grid-column: 2; }
   .rail-first { grid-row: 1; }
@@ -221,15 +247,14 @@ main { min-width: 0; padding: var(--pad); container-type: inline-size; }
 @media (min-width: 64rem) {
   body { grid-template-columns: var(--side) minmax(0, 1fr) clamp(15rem, 23vw, 20rem); }
   .side { grid-row: 1; }
-  main, main:has(+ .rail-first) { grid-column: 2; grid-row: 1; padding-right: var(--step); }
+  main, main:has(+ .rail-first) { grid-column: 2; grid-row: 1; }
   .rail, .rail-first {
     grid-column: 3;
     grid-row: 1;
     position: sticky;
-    top: calc(var(--frame) + var(--pad));
+    top: var(--frame);
     align-self: start;
-    max-height: calc(100vh - 2 * var(--frame) - 2 * var(--pad));
-    margin: var(--pad) var(--pad) var(--pad) 0;
+    max-height: calc(100vh - 2 * var(--frame));
     overflow-y: auto;
   }
 }
@@ -238,6 +263,7 @@ main { min-width: 0; padding: var(--pad); container-type: inline-size; }
 /* 4. Sidebar ------------------------------------------------------------- */
 
 .side {
+  position: relative;  /* the theme buttons sit in its corner on a small screen */
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   column-gap: 1rem;
@@ -270,7 +296,7 @@ main { min-width: 0; padding: var(--pad); container-type: inline-size; }
 .side nav ul { display: flex; flex-wrap: wrap; gap: 0.25rem; }
 .side nav a { display: block; padding: 0.3rem 0.6rem; text-decoration: none; }
 .side nav a:hover { background: var(--gray); }
-.side nav a[aria-current] { background: var(--ink); color: var(--paper); }
+.side nav a[aria-current] { background: var(--accent); color: var(--paper); }
 
 .contact { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 0.1rem 1.1rem; margin-top: 0.9rem; font-size: var(--small); }
 .contact a { text-decoration-thickness: var(--stroke); text-underline-offset: 0.25em; }
@@ -286,7 +312,6 @@ main { min-width: 0; padding: var(--pad); container-type: inline-size; }
     top: var(--frame);
     min-height: calc(100vh - 2 * var(--frame));
     padding: var(--pad) var(--step);
-    background: none;  /* the block paints this column gray */
   }
   .frame { width: 100%; width: round(down, 100%, 8px); }  /* as wide as the sidebar allows */
   .name { margin-top: 1.25rem; font-size: var(--name); }
@@ -319,7 +344,7 @@ main { min-width: 0; padding: var(--pad); container-type: inline-size; }
   mask: var(--arrow-out) center / contain no-repeat;
 }
 
-.btn { display: inline-block; padding: 0.5rem 0.9rem; background: var(--ink); color: var(--paper); text-decoration: none; }
+.btn { display: inline-block; padding: 0.5rem 0.9rem; background: var(--accent); color: var(--paper); text-decoration: none; }
 .btn:hover { background: var(--gray); color: var(--ink); }
 
 /* Chips: filled tags, no outline. */
@@ -330,7 +355,22 @@ main { min-width: 0; padding: var(--pad); container-type: inline-size; }
 
 /* Tags: the same chips, smaller and on the white page, for the tools under a title. */
 .tags { margin-top: 0.45rem; }
-.tags li { --nick: 2px; padding: 0 0.4rem; background: var(--gray-light); font-size: 0.75rem; }
+.tags li { --nick: 2px; padding: 0 0.4rem; background: var(--gray-light); font-size: var(--tiny); }
+
+
+/* Sun and moon: the two theme buttons site.js adds to the sidebar. Each icon
+   is drawn on an 11 by 11 grid of dots, one --stroke to a dot. On a small
+   screen they sit in the sidebar's top corner. */
+.themes { position: absolute; top: 1rem; right: var(--pad); display: flex; gap: 0.25rem; }
+.themes button { display: grid; place-items: center; width: calc(var(--stroke) * 15); height: calc(var(--stroke) * 15); padding: 0; border: 0; background: none; color: inherit; }
+.themes button:hover { background: var(--gray); }
+.themes button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+.themes svg { width: calc(var(--stroke) * 11); height: calc(var(--stroke) * 11); fill: currentColor; shape-rendering: crispEdges; }
+
+@media (min-width: 56rem) {
+  .themes { position: static; margin-top: auto; padding-top: var(--step); }  /* at the foot of the sidebar, above the links */
+  .themes + .contact { margin-top: 0; padding-top: 0.75rem; }
+}
 
 
 /* 6. Work page ------------------------------------------------------------ */
@@ -339,13 +379,12 @@ main { min-width: 0; padding: var(--pad); container-type: inline-size; }
 .lede { max-width: 38rem; margin-top: 1rem; }
 .intro .touch { max-width: 38rem; margin-top: var(--step); }
 
-/* Project blocks: two across when there is room, no lines between them.
+/* Project blocks: two across when there is room, each its own card.
    Hovering one brings up a cloud of pale dots behind it (site.js draws them)
    and a white strip behind each line of words so they stay easy to read. The whole
-   block is the link. The blocks hang a little outside the column so their
-   text lines up with the headline. */
-.blocks { display: grid; gap: 0.5rem; margin: 2rem -1.25rem 0; }
-.block { position: relative; isolation: isolate; display: flex; flex-direction: column; padding: 1.25rem; }
+   block is the link. */
+.blocks { display: grid; gap: var(--gap); }
+.block { position: relative; isolation: isolate; display: flex; flex-direction: column; padding: var(--step); background: var(--paper); }
 .glow { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; image-rendering: pixelated; opacity: 0; }
 .block:hover .glow, .block:focus-within .glow { opacity: 1; }
 .block:hover :is(.label, .meta), .block:focus-within :is(.label, .meta) { color: var(--ink); }
@@ -359,8 +398,8 @@ main { min-width: 0; padding: var(--pad); container-type: inline-size; }
 .block h2 a::after {  /* the pixel arrow in the corner */
   content: "";
   position: absolute;
-  top: 1.5rem;
-  right: 1.25rem;
+  top: calc(var(--step) + 0.25rem);
+  right: var(--step);
   width: calc(var(--stroke) * 7);
   height: calc(var(--stroke) * 5);
   background: currentColor;
@@ -377,7 +416,7 @@ main { min-width: 0; padding: var(--pad); container-type: inline-size; }
 /* Playground: the last tile in the grid, and the only filled one, so it reads
    as its own corner of the page. Its label and title sit where a project's
    do. site.js sends a snake around its edge. */
-.playtile { position: relative; align-self: start; padding: 1.25rem; background: var(--gray-text); color: var(--paper); }
+.playtile { position: relative; align-self: start; padding: var(--step); background: var(--gray-text); color: var(--paper); }
 .block:has(+ .playtile) { align-self: start; }  /* the block beside it keeps its own height */
 .playframe { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; pointer-events: none; }
 .playtile .label { color: var(--gray-pale); }
@@ -385,7 +424,7 @@ main { min-width: 0; padding: var(--pad); container-type: inline-size; }
 .playtile ul { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 0.8rem; }
 .playtile li { position: relative; }
 .playtile li img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border: 0.25rem solid var(--paper); }
-.playtile h3 { margin-top: 0.75rem; color: var(--paper); font-size: 2rem; }
+.playtile h3 { margin-top: 0.75rem; color: var(--paper); font-size: var(--px-s); }
 .playtile h3 a, .playtile h3 a:hover { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; background: none; text-decoration: none; }
 .playtile h3 a::before { content: ""; position: absolute; inset: 0; }  /* stretches the link over the picture and the words */
 .playtile h3 a::after {  /* the same pixel arrow the projects have */
@@ -402,6 +441,7 @@ main { min-width: 0; padding: var(--pad); container-type: inline-size; }
 
 /* Experience rows: the title on the left, the place and dates on the right. */
 .entries, main .feed, .touch { max-width: 44rem; margin-top: 3rem; }
+.cards > :is(.entries, .feed) { max-width: none; margin-top: 0; }  /* as a card, a section is as wide as the page */
 .entries > h2 { margin-bottom: 1rem; }
 .entries > ul > li { display: grid; gap: 0.15rem 1.5rem; }
 .entries .tags { margin: 0.2rem 0 0.25rem; }
@@ -506,12 +546,12 @@ figcaption { margin-top: 0.6rem; }
 /* 8. Opening -------------------------------------------------------------- */
 
 /* The first time someone lands on the Work page in a visit, the block is
-   blank, types a line, then shows the page. A script in the page's <head>
+   blank, types a line, then opens from the bottom up onto the page. A script in the page's <head>
    adds .opening to <html>; site.js types the line and takes it away. */
 html.opening { overflow: hidden; }
 html.opening::before, .opening-screen {
   position: fixed;
-  inset: var(--frame) var(--edge);
+  inset: var(--frame) var(--edge) 0;  /* down to the foot of the window, like the cards behind it */
   z-index: 40;
   background: var(--paper);
 }
@@ -526,7 +566,13 @@ html.opening::before { content: ""; }
   text-align: center;
   -webkit-font-smoothing: none;
 }
-.opening-screen.done { opacity: 0; pointer-events: none; }
+.opening-screen.done { background: none; pointer-events: none; }  /* the cells behind it take over */
+.opening-screen.done p { opacity: 0; }
+/* A sheet of square cells that clears from the bottom up. site.js lays one
+   over the opening block, and one over the whole window while the theme
+   changes. */
+.cells { position: fixed; z-index: 40; image-rendering: pixelated; pointer-events: none; }
+.cells.over { z-index: 60; }
 .caret::after { content: ""; display: inline-block; width: 0.25em; height: 0.07em; margin-left: 0.07em; background: currentColor; }
 
 
@@ -552,17 +598,14 @@ html.opening::before { content: ""; }
   ::view-transition-new(page), ::view-transition-new(rail) { animation: 0.3s 0.08s cubic-bezier(0.2, 0.7, 0.2, 1) both arrive; }
   ::view-transition-group(*) { animation-duration: 0.45s; animation-timing-function: cubic-bezier(0.2, 0.7, 0.2, 1); }
 
-  /* Opening the Work page: the blocks arrive one after another (after the
-     opening screen, if it is showing). */
+  /* Coming back to the Work page: the blocks arrive a row at a time. (The
+     first time, the opening screen does the arriving instead.) */
   .block { animation: 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) backwards arrive; animation-delay: calc(150ms + var(--i, 0) * 70ms); }
-  .block:nth-child(2) { --i: 1; }
-  .block:nth-child(3) { --i: 2; }
-  .block:nth-child(4) { --i: 3; }
-  .block:nth-child(5) { --i: 4; }
-  .block:nth-child(6) { --i: 5; }
-  html.opening .block { animation: none; }
+  .block:nth-child(n + 3) { --i: 1; }
+  .block:nth-child(n + 5) { --i: 2; }
+  html:is(.opening, .opened) .block { animation: none; }
   .caret::after { animation: 1s steps(1) infinite blink; }
-  .opening-screen { transition: opacity 0.4s; }
+  .opening-screen p { transition: opacity 0.15s; }
 
   /* Hover: the dots fade in, the arrow nudges, a feed row opens. */
   .glow { transition: opacity 0.35s; }
@@ -573,7 +616,7 @@ html.opening::before { content: ""; }
   .playtile h3 a::after { transition: transform 0.2s; }
   .playtile li img { transition: transform 0.2s; }
   .playtile li:hover h3 a::after { transform: translateX(4px); }
-  .btn, .chips li, .side nav a, .contact a, :where(main, .rail) a { transition: background-color 0.15s, color 0.15s; }
+  .btn, .chips li, .side nav a, .themes button, .contact a, :where(main, .rail) a { transition: background-color 0.15s, color 0.15s; }
 
   /* The research loop on its own page: each step darkens in turn. */
   .steps.cycle li { animation: 6s infinite turn; }

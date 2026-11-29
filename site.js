@@ -18,41 +18,146 @@ const dither = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((n) =>
 const limit = (x, y) => dither[(y & 3) * 4 + (x & 3)];
 
 
-// The frame: slow dark gray dots on black, around the white block. (CSS cuts
-// the middle out of this canvas, so only the frame shows.) It runs on the
-// clock, so it carries on from where it was when you change page.
+// Things to do again when the theme changes. Each part below adds its own.
+const themed = [];
+
+// A sheet of square cells laid over part of the window. It clears from the
+// bottom up, a cell at a time with a ragged edge, and fills the same way. The
+// opening and the theme buttons both use it.
+function cells(box, colour) {
+  const CELL = DOT * 4;
+  const canvas = document.createElement("canvas");
+  canvas.className = "cells";
+  canvas.setAttribute("aria-hidden", "true");
+  Object.assign(canvas.style, { left: `${box.left}px`, top: `${box.top}px`, width: `${box.width}px`, height: `${box.height}px` });
+  const w = (canvas.width = Math.ceil(box.width / CELL));
+  const h = (canvas.height = Math.ceil(box.height / CELL));
+  document.body.append(canvas);
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = colour;
+  // When each cell goes, from 0 (first) to 1 (last): the bottom row first and
+  // the top row last, made a little uneven so the edge is not a clean line.
+  const when = new Float32Array(w * h);
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const scatter = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453;
+      const uneven = 0.1 * Math.cos(x * 0.45 + y * 0.3) + 0.14 * (scatter - Math.floor(scatter) - 0.5);
+      when[y * w + x] = Math.min(1, Math.max(0, (1 - (y + 0.5) / h) * 0.78 + 0.11 + uneven));
+    }
+  }
+  const run = (ms, clearing) =>
+    new Promise((done) => {
+      const start = performance.now();
+      const step = (now) => {
+        const t = Math.min(1, (now - start) / ms);
+        ctx.clearRect(0, 0, w, h);
+        for (let i = 0; i < when.length; i++) {
+          if (clearing ? when[i] > t : when[i] <= t) ctx.fillRect(i % w, Math.floor(i / w), 1, 1);
+        }
+        if (t < 1) requestAnimationFrame(step);
+        else done();
+      };
+      step(start);
+    });
+  return { canvas, open: (ms) => run(ms, true), close: (ms) => run(ms, false) };
+}
+
+// The sun and the moon, each on an 11 by 11 grid of dots. The theme buttons use them, and so does the sky.
+const ICONS = {
+  sun: [".....#.....", ".#...#...#.", "..#.....#..", "....###....", "...#####...", "##.#####.##", "...#####...", "....###....", "..#.....#..", ".#...#...#.", ".....#....."],
+  moon: ["....####...", "..###......", ".###.......", ".##........", "###........", "###........", "###.......#", ".###.....##", ".####..###.", "..#######..", "....####..."],
+};
+const icon = (rows) =>
+  `<svg viewBox="0 0 11 11" aria-hidden="true">${rows.map((row, y) => [...row].map((dot, x) => (dot === "#" ? `<rect x="${x}" y="${y}" width="1" height="1"/>` : "")).join("")).join("")}</svg>`;
+
+
+// The frame: a sky made of dots, filling the window behind the cards. Its top
+// colour gives way to the middle one and then to the horizon, each dithered
+// into the next, and it warms toward the horizon as you read down the page.
+// The paler dots that drift across it are cloud, and they gather a little
+// under the pointer. At night a few dots twinkle. It runs on the clock, so it
+// carries on from where it was when you change page.
 {
-  const NIGHT = [tone("--night"), tone("--night-1"), tone("--night-2")];
+  let SKY = [];
+  let CLOUD = [];
+  let STAR = [];
+  const colours = () => {
+    SKY = [tone("--night"), tone("--night-1"), tone("--night-2")];
+    CLOUD = tone("--cloud");
+    STAR = tone("--star");
+  };
+  colours();
   const canvas = document.createElement("canvas");
   canvas.className = "backdrop";
   canvas.setAttribute("aria-hidden", "true");
   document.body.prepend(canvas);
   const ctx = canvas.getContext("2d");
+  let px = -99; // where the pointer is, in dots
+  let py = -99;
+  let sunk = 0; // how far down the page you are, from 0 to 1
 
   const draw = () => {
     const w = (canvas.width = Math.ceil(innerWidth / DOT));
     const h = (canvas.height = Math.ceil(innerHeight / DOT));
     const image = ctx.createImageData(w, h);
     const t = Date.now() / 1000;
+    const night = root.dataset.theme === "moon";
     for (let y = 0; y < h; y++) {
       for (let x = 0; x < w; x++) {
-        // Two soft waves crossing each other, between 0 and 1.
+        const edge = limit(x, y);
+        const down = Math.min(1.999, (y / h) * 1.5 + sunk * 0.7); // 0 at the top of the sky, 2 at the horizon
+        let colour = down < 1 ? (down > edge ? SKY[1] : SKY[0]) : down - 1 > edge ? SKY[2] : SKY[1];
+        // Cloud: the soft wave the frame has always had.
         const a = 0.5 + 0.5 * Math.sin(x * 0.045 + t * 0.2) * Math.cos(y * 0.06 - t * 0.14);
-        const b = 0.5 + 0.5 * Math.sin((x + y) * 0.03 - t * 0.11);
-        const colour = NIGHT[a * 0.8 > limit(x, y) ? 1 : b * 0.7 > limit(x, y) ? 2 : 0];
+        const near = Math.max(0, 1 - Math.hypot(x - px, y - py) / 15); // 1 under the pointer, 0 from 15 dots away
+        if ((a + near * 0.8) * 0.42 > edge + 0.08) colour = CLOUD;
+        if (night) {
+          const lot = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; // a fixed draw for each dot: about one in 300 is a star
+          if (lot - Math.floor(lot) > 0.9965 && Math.sin(t * 1.4 + x * 7 + y * 13) > -0.3) colour = STAR;
+        }
         image.data.set([colour[0], colour[1], colour[2], 255], (y * w + x) * 4);
       }
     }
     ctx.putImageData(image, 0, 0);
   };
   draw();
-  if (!still) setInterval(draw, 120);
-  addEventListener("resize", draw);
+
+  // The sun in the margin (the moon at night). It goes down as you read.
+  const orb = document.createElement("div");
+  orb.className = "orb";
+  orb.setAttribute("aria-hidden", "true");
+  document.body.append(orb);
+  const rise = () => (orb.innerHTML = icon(ICONS[root.dataset.theme === "moon" ? "moon" : "sun"]));
+  const sink = () => {
+    sunk = scrollY / Math.max(1, root.scrollHeight - innerHeight);
+    root.style.setProperty("--sunk", sunk.toFixed(4));
+  };
+  rise();
+  sink();
+  addEventListener("scroll", sink, { passive: true });
+
+  if (!still) {
+    setInterval(draw, 120);
+    addEventListener("pointermove", (event) => {
+      px = event.clientX / DOT;
+      py = event.clientY / DOT;
+    });
+  }
+  addEventListener("resize", () => {
+    sink();
+    draw();
+  });
+  themed.push(() => {
+    colours();
+    rise();
+    draw();
+  });
 }
 
 
 // Opening: the first time someone lands on the Work page in a visit, the
-// block is blank, types a line, waits a moment and shows the page. (The
+// block is blank, types a line, waits a moment and opens from the bottom up
+// onto the page. (The
 // page's <head> decides whether to show it, so there is no flash of the page.)
 async function opening() {
   if (!root.classList.contains("opening")) return;
@@ -69,9 +174,12 @@ async function opening() {
   }
   await sleep(650);
   sessionStorage.setItem("entered", "yes");
-  root.classList.remove("opening");
+  const sheet = cells(screen.getBoundingClientRect(), `rgb(${tone("--paper")})`); // the same white, in cells, right behind the line
   screen.classList.add("done");
-  setTimeout(() => screen.remove(), 500);
+  root.classList.replace("opening", "opened");
+  await sheet.open(700);
+  sheet.canvas.remove();
+  screen.remove();
 }
 opening();
 
@@ -103,11 +211,66 @@ for (const clock of document.querySelectorAll("[data-clock]")) {
   setInterval(tick, 30000);
 }
 
+// Sun and moon: two buttons in the sidebar that turn every colour over (the
+// tokens under "moon" in styles.css). Cells in the new frame's colour rise
+// over the window from the bottom, the colours change underneath, and the
+// cells clear upward the same way. The choice is kept for next time: a line in
+// each page's <head> puts it back before the page paints.
+{
+  const box = document.createElement("div");
+  box.className = "themes";
+  box.setAttribute("role", "group");
+  box.setAttribute("aria-label", "Colour theme");
+  const current = () => root.dataset.theme || "sun";
+  const wear = (name) => (name === "moon" ? (root.dataset.theme = "moon") : delete root.dataset.theme);
+  let busy = false;
+
+  const pick = async (name) => {
+    if (busy || name === current()) return;
+    busy = true;
+    const was = current();
+    wear(name); // tried on for a moment, to read the frame colour it will have
+    const colour = `rgb(${tone("--night")})`;
+    wear(was);
+    const sheet = still ? null : cells({ left: 0, top: 0, width: innerWidth, height: innerHeight }, colour);
+    if (sheet) {
+      sheet.canvas.classList.add("over");
+      await sheet.close(320);
+    }
+    wear(name);
+    try {
+      if (name === "moon") localStorage.setItem("theme", "moon");
+      else localStorage.removeItem("theme");
+    } catch (error) {} // no storage: the theme still changes, it just is not remembered
+    for (const button of box.children) button.setAttribute("aria-pressed", button.dataset.name === name);
+    themed.forEach((again) => again());
+    if (sheet) {
+      await sheet.open(520);
+      sheet.canvas.remove();
+    }
+    busy = false;
+  };
+
+  for (const name of ["sun", "moon"]) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.dataset.name = name;
+    button.setAttribute("aria-label", name === "sun" ? "Light theme" : "Dark theme");
+    button.setAttribute("aria-pressed", name === current());
+    button.innerHTML = icon(ICONS[name]);
+    button.addEventListener("click", () => pick(name));
+    box.append(button);
+  }
+  const links = document.querySelector(".side .contact");
+  if (links) links.before(box);
+}
+
 
 // Hover: a cloud of pale dots under a project block. One cloud follows the
 // cursor and a second drifts on its own.
 const DENSITY = 0.44; // how full the clouds are: lower is sparser
-const TINT = [tone("--gray"), tone("--gray-pale")];
+let TINT = [tone("--gray"), tone("--gray-pale")];
+themed.push(() => (TINT = [tone("--gray"), tone("--gray-pale")]));
 const REACH = 0.65; // how far each cloud spreads: 1 would fill the whole block
 // Room the dots leave around a line of text: screen pixels kept clear at its
 // sides, and pixels trimmed off its top and bottom first.
@@ -186,9 +349,16 @@ for (const block of document.querySelectorAll(".block")) {
 {
   const tile = document.querySelector(".playtile");
   if (tile) {
-    const TRACK = tone("--gray-deep");
-    const BODY = tone("--paper");
-    const TAIL = tone("--gray-dark");
+    let TRACK = [];
+    let BODY = [];
+    let TAIL = [];
+    const colours = () => {
+      TRACK = tone("--gray-deep");
+      BODY = tone("--paper");
+      TAIL = tone("--gray-dark");
+    };
+    colours();
+    themed.push(colours);
     const canvas = document.createElement("canvas");
     canvas.className = "playframe";
     canvas.setAttribute("aria-hidden", "true");

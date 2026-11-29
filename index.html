@@ -10,6 +10,8 @@
 <link rel="icon" type="image/png" sizes="32x32" href="images/favicon-32.png?v=3">
 <link rel="apple-touch-icon" href="images/apple-touch-icon.png">
 <link rel="stylesheet" href="styles.css">
+<!-- Puts the moon theme back on before the page paints, if it was picked last time. site.js adds the sun and moon buttons. -->
+<script>try { if (localStorage.getItem("theme") === "moon") document.documentElement.dataset.theme = "moon"; } catch (e) {}</script>
 <!-- Shows the opening screen the first time someone lands here in a visit. The rest is in site.js. -->
 <script>if (!sessionStorage.getItem("entered") && !matchMedia("(prefers-reduced-motion: reduce)").matches) document.documentElement.classList.add("opening");</script>
 </head>
@@ -33,7 +35,7 @@
   </ul>
 </header>
 
-<main>
+<main class="cards">
   <section class="intro">
     <h1 class="pixel">I build AI systems and test whether people can trust them.</h1>
     <p class="lede">I’m an Applied Data Science student at Penn State, with minors in Psychology and Economics.</p>
@@ -85,6 +87,14 @@
       <ul class="chips tags"><li>R</li><li>data.table</li></ul>
       <p>Clinical features engineered in R with temporal constraints, so post-sample events cannot leak into predictions.</p>
       <p class="meta">Kaggle, 2026</p>
+    </article>
+
+    <article class="block">
+      <p class="label">Project</p>
+      <h2 class="pixel"><a href="work/stocklens.html"><span class="glide" style="view-transition-name: stocklens">StockLens</span></a></h2>
+      <ul class="chips tags"><li>React</li><li>FastAPI</li><li>SQLite</li><li>Python</li></ul>
+      <p>A stock recommendation site for beginners, built with three teammates at a hackathon. I built the FastAPI backend and most of the React interface.</p>
+      <p class="meta">SteelHacks, 2025</p>
     </article>
     <!-- Playground: small things made for fun. To add one, copy an <li>. -->
     <section class="playtile" id="playground">
@@ -239,12 +249,6 @@
         <p class="meta">Taipei Philharmonic Youth Choir (<span lang="zh-Hant">台北愛樂青少合唱團</span>)</p>
         <p>Two years of rehearsals and concerts, including at the recital hall of the National Theater and Concert Hall in Taipei.</p>
       </li>
-      <li>
-        <p class="when">2015 to 2022</p>
-        <h3>Percussionist and Clarinetist</h3>
-        <p class="meta">Taipei City 300th Scout Play Band</p>
-        <p>A scout wind band that gave volunteer performances, including Christmas and Mother’s Day concerts at the Taipei City Yangming Home for the Disabled, and played at Taipei City Scout Day celebrations. Also took part in the troop’s volunteer service activities.</p>
-      </li>
     </ol>
   </section>
 </main>
@@ -268,6 +272,11 @@
       <li>scikit-learn</li>
       <li>XGBoost</li>
       <li>Matplotlib</li>
+    </ul>
+    <h3>Web</h3>
+    <ul class="chips">
+      <li>React</li>
+      <li>FastAPI</li>
     </ul>
     <h3>Scraping</h3>
     <ul class="chips">

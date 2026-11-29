@@ -31,10 +31,10 @@ Every page has the same three parts: the sidebar (`<header class="side">`), the 
 
 ## How it looks, in six rules
 
-1. The site is one white block inside a dark pixel frame. The frame stays put while the page scrolls. Square corners.
+1. The frame fills the window and stays put while the page scrolls. The page sits on it as separate cards, with a strip of the frame showing between them. Square corners. On a wide screen everything is drawn a fifth smaller, so more of the frame shows.
 2. Two voices. The pixel font is the loud one, kept for the headline and project titles. Put `class="pixel"` on an `<h1>` or `<h2>` to set it in pixels. Satoshi is the quiet one for everything else, and it is never bold.
 3. Topic headings (Experience, Feed, Facts) are small and gray. They label a part of the page.
-4. Colour is black, white and Classic Gray, lighter or darker. Nothing else, apart from pictures and the resume sheet.
+4. Colour is black, white, grays that lean a little blue, and the sky's own colours in the frame. Nothing else, apart from pictures and the resume sheet.
 5. The small drawn things (photo frame, arrows) are built from square dots, like the font. Every box has one square missing from each corner. To give a new box the same corners, add its selector to the "Pixel corners" list in section 2 of `styles.css`.
 6. Nothing tints until you hover.
 
@@ -125,8 +125,10 @@ The menu jumps to parts of the main page. Each link ends in `#` and the `id` of 
 Everything adjustable is a token at the top of `styles.css`:
 
 - the grays: `--gray` is Classic Gray itself, and `--gray-light`, `--gray-dark`, `--gray-text` and the rest are lighter or darker versions of it
-- `--night`, `--night-1` and `--night-2` are the frame and its dots
-- `--frame` is how thick the frame is
+- `--night`, `--night-1` and `--night-2` are the sky in the frame, from its top to the horizon. `--cloud`, `--star` and `--orb` are the cloud dots, the stars and the sun in the margin
+- `--frame` is how thick the frame is, and `--gap` is the strip of it between two cards
+- the same tokens under `:root[data-theme="moon"]` are the moon theme. The sun and moon buttons are added by `site.js`, and one line in each page's `<head>` puts the saved theme back before the page paints, so a new page needs that line too
+- the block under `@media (min-width: 64rem)` is the smaller drawing on wide screens
 - `--stroke` is the weight of every line
 - `--body` is the size of normal text
 

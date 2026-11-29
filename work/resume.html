@@ -11,6 +11,8 @@
 <link rel="apple-touch-icon" href="../images/apple-touch-icon.png">
 <link rel="stylesheet" href="../styles.css">
 <link rel="stylesheet" href="../resume.css">
+<!-- Puts the moon theme back on before the page paints, if it was picked last time. site.js adds the sun and moon buttons. -->
+<script>try { if (localStorage.getItem("theme") === "moon") document.documentElement.dataset.theme = "moon"; } catch (e) {}</script>
 </head>
 <body>
 
