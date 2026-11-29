@@ -443,6 +443,7 @@ main { min-width: 0; padding: var(--pad); background: var(--paper); container-ty
 .entries, main .feed, .touch { max-width: 44rem; margin-top: 3rem; }
 .cards > :is(.entries, .feed) { max-width: none; margin-top: 0; }  /* as a card, a section is as wide as the page */
 .entries > h2 { margin-bottom: 1rem; }
+.entries > p { max-width: 38rem; }  /* a plain line of text under a heading, like Outside of work */
 .entries > ul > li { display: grid; gap: 0.15rem 1.5rem; }
 .entries .tags { margin: 0.2rem 0 0.25rem; }
 .entries > ul > li + li { margin-top: 1.25rem; }
